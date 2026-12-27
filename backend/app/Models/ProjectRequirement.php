@@ -6,6 +6,7 @@ use App\Enums\DevelopmentStatus;
 use App\Enums\ProjectRequirementEvaluationStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class ProjectRequirement extends Model
 {
@@ -22,6 +23,11 @@ class ProjectRequirement extends Model
     public function requirement(): BelongsTo
     {
         return $this->belongsTo(Requirement::class);
+    }
+
+    public function submissionImages(): BelongsToMany
+    {
+        return $this->belongsToMany(SubmissionImage::class);
     }
 
     protected function casts(): array
