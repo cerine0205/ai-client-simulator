@@ -12,17 +12,12 @@ class DomainSeeder extends Seeder
      */
     public function run(): void
     {
-        Domain::firstOrCreate(
-            ['name' => 'Education']
-        );
-        Domain::firstOrCreate(
-            ['name' => 'Healthcare']
-        );
-        Domain::firstOrCreate(
-            ['name' => 'E-Commerce']
-        );
-        Domain::firstOrCreate(
-            ['name' => 'Tourism']
-        );
+        $domains = require __DIR__ . '/data/domains.php';
+
+        foreach ($domains as $domainName) {
+            Domain::firstOrCreate(
+                ['name' => $domainName]
+            );
+        }
     }
 }

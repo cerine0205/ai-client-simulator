@@ -12,52 +12,14 @@ class ClientSeeder extends Seeder
      */
     public function run(): void
     {
-        Client::firstOrCreate(
-            [
-                'name' => 'Sarah Ahmed'
-            ]
-        );
+        $clients = require __DIR__ . '/data/clients.php';
 
-        Client::firstOrCreate(
-            [
-                'name' => 'Omar Khalid'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Nora Ali'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Faisal Hassan'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Reem Abdullah'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Mohammed Saleh'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Layla Ibrahim'
-            ]
-        );
-
-        Client::firstOrCreate(
-            [
-                'name' => 'Youssef Hamad'
-            ]
-        );
+        foreach ($clients as $clientName) {
+            Client::firstOrCreate(
+                [
+                    'name' => $clientName
+                ]
+            );
+        }
     }
 }
