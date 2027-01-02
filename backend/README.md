@@ -1,58 +1,154 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AI Client Simulator — Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Testing Environment Setup
 
-## About Laravel
+The backend uses PHPUnit and a dedicated MySQL testing database to ensure that automated tests remain isolated from development data.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### 1. Install Dependencies
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+From the repository root:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cd backend
+composer install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Create the Testing Database
 
-## Contributing
+Ensure that MySQL is running and create a separate database named:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```text
+ai_client_simulator_test
+```
 
-## Code of Conduct
+Never use the development or production database for automated testing.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+A development database is not required to run the current environment and safety guard tests. The testing database can be empty, as these tests do not require migrations or seeded data.
 
-## Security Vulnerabilities
+Create a dedicated MySQL user with privileges restricted to the testing database. Do not use the root account for automated testing.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 3. Configure the Testing Environment
 
-## License
+Create a `.env.testing` file by copying `.env.example`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.testing
+```
+
+Update the following settings according to your local MySQL configuration:
+
+```dotenv
+APP_ENV=testing
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ai_client_simulator_test
+DB_USERNAME=ai_simulator_tester
+DB_PASSWORD=your_password
+```
+
+Do not overwrite an existing `.env.testing` file or commit database credentials to the repository.
+
+### 4. Generate an Application Key
+
+Generate a separate application key for the testing environment:
+
+```bash
+php artisan key:generate --env=testing
+```
+
+### 5. Clear the Configuration Cache
+
+```bash
+php artisan config:clear
+```
+
+### 6. Verify Git Exclusion
+
+Ensure that `.env.testing` is excluded from Git tracking:
+
+```bash
+git check-ignore .env.testing
+```
+
+The testing environment file contains local configuration and must not be committed.
+
+### 7. Verify the Testing Environment
+
+Run the environment verification tests:
+
+```bash
+php artisan test --filter TestingEnvironmentTest
+```
+
+Expected result:
+
+- 2 tests passed
+- 2 assertions
+
+## Database Safety Guard
+
+The project implements a fail-closed database safety mechanism to prevent automated database tests from accidentally modifying development data.
+
+The `DatabaseSafetyGuard` validates:
+
+- The application environment must be `testing`.
+- The active database must be `ai_client_simulator_test`.
+
+The guard verifies the actual database connection rather than relying only on configuration values.
+
+These checks are performed in the base `TestCase` before Laravel initializes its testing traits, including `RefreshDatabase`.
+
+If either condition fails, a `RuntimeException` is thrown and test execution is stopped.
+
+### Guard Unit Tests
+
+```bash
+php artisan test --filter DatabaseSafetyGuardTest
+```
+
+The unit tests cover:
+
+- Rejection of the local environment.
+- Acceptance of the testing environment.
+- Acceptance of the designated testing database.
+- Rejection of the development database name.
+- Rejection of a null database name.
+
+Expected result:
+
+- 5 tests passed
+- 3 assertions
+
+### Safety Guard Integration Verification
+
+To verify database rejection safely:
+
+1. Create an empty temporary MySQL database named `ai_client_simulator_guard_probe`.
+2. Use a separate temporary MySQL account with access only to the probe database for this verification.
+3. Temporarily update `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env.testing` to use the probe database and its dedicated account.
+4. Keep `APP_ENV` set to `testing`.
+5. Run `TestingEnvironmentTest` without using database-resetting traits.
+
+Expected result:
+
+```text
+Incorrect database: expected ai_client_simulator_test
+Tests: 2 failed (0 assertions)
+```
+
+This failure is intentional and confirms that the guard rejects an unauthorized database before the test methods execute.
+
+After verification, restore the original testing database name and credentials, then rerun the environment verification tests.
+
+Clear the configuration cache whenever the testing database configuration is changed or restored.
+
+### Safety Notes
+
+- Never use the development or production database to verify rejection.
+- Never commit `.env.testing`, application keys, or database credentials.
+- Use a dedicated MySQL user with permissions limited to the testing database.
+- The safety guard protects the Laravel test lifecycle. It does not protect standalone Artisan database commands or arbitrary database connections.
